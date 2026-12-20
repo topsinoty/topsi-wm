@@ -1,5 +1,9 @@
 import type { Rect, WindowInfo, WindowManager } from "./model.ts";
 
+export type WindowDisplay = Pick<WindowManager, "get" | "list" | "workspace"> &
+  Pick<WindowManager, "focused" | "subscribe" | "focus"> &
+  Pick<WindowManager, "move" | "setState" | "close">;
+
 export interface WindowsView {
   content(id: number): HTMLElement | undefined;
   dispose(): void;
@@ -103,7 +107,7 @@ function paint(
   maximize.textContent = isMaximized ? "❐" : "□";
 }
 
-export function mountWindows(layer: HTMLElement, wm: WindowManager): WindowsView {
+export function mountWindows(layer: HTMLElement, wm: WindowDisplay): WindowsView {
   const frames = new Map<number, Frame>();
   const pointer: { drag?: Drag } = {};
 
