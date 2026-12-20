@@ -1,28 +1,4 @@
-import type { Rect, WindowInfo, WindowManager } from "./model.ts";
-
-export type WindowDisplay = Pick<WindowManager, "get" | "list" | "workspace"> &
-  Pick<WindowManager, "focused" | "subscribe" | "focus"> &
-  Pick<WindowManager, "move" | "setState" | "close">;
-
-export interface WindowsView {
-  content(id: number): HTMLElement | undefined;
-  dispose(): void;
-}
-
-type Frame = Readonly<{
-  root: HTMLElement;
-  heading: HTMLElement;
-  body: HTMLElement;
-  maximize: HTMLButtonElement;
-}>;
-
-type Drag = Readonly<{
-  id: number;
-  mode: "move" | "resize";
-  startX: number;
-  startY: number;
-  rect: Rect;
-}>;
+import type { WindowDisplay, WindowsView, Frame, Drag, Rect, WindowInfo } from "./types.ts";
 
 const step = 16;
 const ariaLabel = "aria-label";
