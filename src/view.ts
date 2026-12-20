@@ -9,20 +9,20 @@ export interface WindowsView {
   dispose(): void;
 }
 
-interface Frame {
-  readonly root: HTMLElement;
-  readonly heading: HTMLElement;
-  readonly body: HTMLElement;
-  readonly maximize: HTMLButtonElement;
-}
+type Frame = Readonly<{
+  root: HTMLElement;
+  heading: HTMLElement;
+  body: HTMLElement;
+  maximize: HTMLButtonElement;
+}>;
 
-interface Drag {
-  readonly id: number;
-  readonly mode: "move" | "resize";
-  readonly startX: number;
-  readonly startY: number;
-  readonly rect: Rect;
-}
+type Drag = Readonly<{
+  id: number;
+  mode: "move" | "resize";
+  startX: number;
+  startY: number;
+  rect: Rect;
+}>;
 
 const step = 16;
 const ariaLabel = "aria-label";

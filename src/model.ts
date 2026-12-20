@@ -2,37 +2,37 @@ export type WindowState = "normal" | "maximized" | "minimized";
 export type Direction = "left" | "right" | "up" | "down";
 export type Cancel = () => void;
 
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-export interface WindowInfo {
-  readonly id: number;
-  readonly pid: number;
-  readonly title: string;
-  readonly workspace: number;
-  readonly rect: Rect;
-  readonly state: WindowState;
-  readonly z: number;
-}
-export interface WindowSpec {
-  readonly pid: number;
-  readonly title: string;
-  readonly workspace?: number;
-  readonly rect?: Partial<Rect>;
-}
-export interface Area {
-  readonly width: number;
-  readonly height: number;
-}
-export interface ManagerOptions {
-  readonly gap?: number;
-  readonly workspaces?: number;
+export type Rect = Readonly<{
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}>;
+export type WindowInfo = Readonly<{
+  id: number;
+  pid: number;
+  title: string;
+  workspace: number;
+  rect: Rect;
+  state: WindowState;
+  z: number;
+}>;
+export type WindowSpec = Readonly<{
+  pid: number;
+  title: string;
+  workspace?: number;
+  rect?: Partial<Rect>;
+}>;
+export type Area = Readonly<{
+  width: number;
+  height: number;
+}>;
+export type ManagerOptions = Readonly<{
+  gap?: number;
+  workspaces?: number;
   area(): Area;
   stop(pid: number): void;
-}
+}>;
 export interface WindowManager {
   create(spec: WindowSpec): number;
   focus(id: number): void;
