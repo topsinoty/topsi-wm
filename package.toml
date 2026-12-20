@@ -1,0 +1,11 @@
+id = 'wm'
+version = '0.0.1'
+stub = true
+license = 'MIT'
+format = 'js-module'
+entry = 'dist/index.js'
+provides = ['window@1']
+requires = ['program@1']
+uses = []
+commands = []
+memory = '8MB'
