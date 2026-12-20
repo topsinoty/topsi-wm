@@ -93,3 +93,21 @@ export type Drag = Readonly<{
   startY: number;
   rect: Rect;
 }>;
+
+export type Desk = Readonly<{
+  windows: ReadonlyArray<WindowInfo>;
+  workspace: number;
+  focused?: number;
+}>;
+
+export type WindowCommands = Pick<
+  WindowManager,
+  "focus" | "move" | "setState" | "close" | "switchWorkspace" | "focusToward" | "configure"
+> &
+  Readonly<{
+    open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
+    resize(area: Area): void;
+  }>;
+
+export type Windows = Omit<WindowManager, "create" | "remove" | "setTitle"> &
+  Pick<WindowCommands, "open" | "resize">;
