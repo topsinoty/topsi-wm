@@ -1,5 +1,5 @@
 import type { Desk, WindowCommands, Windows } from "./types.ts";
-import type { Link, Observed } from "../../core/src/index.ts";
+import type { Link, Observed } from "@packages/core";
 
 export function remoteWindows(server: Link<WindowCommands>, desk: Observed<Desk>): Windows {
   const windows = () => desk.state().windows;

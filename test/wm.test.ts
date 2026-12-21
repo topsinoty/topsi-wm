@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWindowManager } from "../src/index.ts";
+import { createWindowManager } from "@packages/wm";
 
 function fixture() {
   const stopped: Array<number> = [];
