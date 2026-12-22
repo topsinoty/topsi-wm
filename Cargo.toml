@@ -15,3 +15,4 @@ serde.workspace = true
 tsify.workspace = true
 wasm-bindgen.workspace = true
 topsi-core = { path = "../core" }
+toml = "0.9"

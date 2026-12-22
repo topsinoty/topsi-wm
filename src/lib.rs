@@ -1,6 +1,9 @@
+mod action;
 mod model;
+mod settings;
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use tsify::Tsify;
 
 pub use model::Manager;
@@ -43,7 +46,7 @@ pub enum WindowState {
     Minimized,
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub enum Direction {
     Left,
@@ -63,10 +66,49 @@ pub struct WindowInfo {
     pub z: u32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+pub enum Modifier {
+    Alt,
+    Control,
+    Meta,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+pub struct Keys {
+    pub modifier: Modifier,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+pub struct Settings {
+    pub gap: u32,
+    pub min_width: u32,
+    pub workspaces: u32,
+    pub page: u32,
+    pub keys: Keys,
+    pub bind: BTreeMap<String, String>,
+}
+
 #[derive(Clone, Serialize, Deserialize, Tsify)]
+pub struct Grabs {
+    pub modifier: Modifier,
+    pub keys: Vec<String>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Tsify)]
+pub struct Source {
+    pub path: String,
+    pub text: String,
+}
+
+#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
 pub struct Desk {
     pub windows: Vec<WindowInfo>,
     pub workspace: u32,
+    pub workspaces: u32,
+    pub page: u32,
+    pub min_width: u32,
+    pub grabs: Grabs,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
     pub focused: Option<u32>,
@@ -74,12 +116,7 @@ pub struct Desk {
 
 #[derive(Serialize, Deserialize, Tsify)]
 pub struct Config {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub gap: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub workspaces: Option<u32>,
+    pub home: String,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -122,8 +159,12 @@ pub enum Message {
     FocusToward {
         direction: Direction,
     },
-    Configure {
-        gap: f64,
+    Load,
+    Settings {
+        sources: Vec<Source>,
+    },
+    Key {
+        key: String,
     },
     Resize {
         area: Area,
@@ -136,6 +177,10 @@ pub enum Effect {
     Opened { id: u32 },
     Render(Desk),
     Stop { pid: u32 },
+    Read { paths: Vec<String> },
+    Problems { problems: Vec<String> },
+    Run { program: String, args: Vec<String> },
+    Search,
 }
 
 topsi_core::export!(Manager);

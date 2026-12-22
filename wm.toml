@@ -1,0 +1,18 @@
+gap = 12
+min_width = 760
+workspaces = 2
+page = 1
+
+[keys]
+modifier = 'Alt'
+
+[bind]
+ArrowLeft = 'focus left'
+ArrowRight = 'focus right'
+ArrowUp = 'focus up'
+ArrowDown = 'focus down'
+Enter = 'exec sh'
+Space = 'search'
+q = 'close'
+1 = 'workspace 1'
+2 = 'workspace 2'
