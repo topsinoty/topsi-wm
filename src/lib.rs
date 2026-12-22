@@ -1,6 +1,10 @@
 mod action;
+mod geometry;
+mod keys;
 mod model;
 mod settings;
+#[cfg(test)]
+mod tests;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

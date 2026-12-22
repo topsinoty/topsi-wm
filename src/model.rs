@@ -1,69 +1,24 @@
-use crate::action::{Action, event_key};
-use crate::settings::{self, WM, WM_DEFAULTS};
+use crate::geometry::{clamp, distance, merge};
+use crate::settings::WM_DEFAULTS;
 use crate::{
-    Area, Config, Desk, Direction, Effect, Grabs, Message, Placement, Rect, Settings, Source,
-    WindowInfo, WindowState,
+    Area, Config, Direction, Effect, Message, Placement, Rect, Settings, WindowInfo, WindowState,
 };
 use serde::{Deserialize, Serialize};
 use topsi_core::Package;
 use tsify::Tsify;
 
-const MINIMUM: Area = Area {
-    width: 280.0,
-    height: 160.0,
-};
-
 #[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct Manager {
-    windows: Vec<WindowInfo>,
-    home: String,
-    settings: Settings,
-    next: u32,
-    top: u32,
-    active: u32,
+    pub(crate) windows: Vec<WindowInfo>,
+    pub(crate) home: String,
+    pub(crate) settings: Settings,
+    pub(crate) next: u32,
+    pub(crate) top: u32,
+    pub(crate) active: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
-    focused: Option<u32>,
-    area: Area,
-}
-
-pub fn clamp(rect: Rect, area: Area) -> Rect {
-    let w = rect.w.max(MINIMUM.width).min(area.width.max(MINIMUM.width));
-    let h = rect
-        .h
-        .max(MINIMUM.height)
-        .min(area.height.max(MINIMUM.height));
-    Rect {
-        w,
-        h,
-        x: rect.x.max(0.0).min((area.width - w).max(0.0)),
-        y: rect.y.max(0.0).min((area.height - h).max(0.0)),
-    }
-}
-
-fn merge(rect: Rect, change: Placement) -> Rect {
-    Rect {
-        x: change.x.unwrap_or(rect.x),
-        y: change.y.unwrap_or(rect.y),
-        w: change.w.unwrap_or(rect.w),
-        h: change.h.unwrap_or(rect.h),
-    }
-}
-
-fn center(rect: Rect) -> (f64, f64) {
-    (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0)
-}
-
-fn distance(direction: Direction, from: Rect, to: Rect) -> Option<f64> {
-    let (start, end) = (center(from), center(to));
-    let (dx, dy) = (end.0 - start.0, end.1 - start.1);
-    let ahead = match direction {
-        Direction::Left => -dx,
-        Direction::Right => dx,
-        Direction::Up => -dy,
-        Direction::Down => dy,
-    };
-    (ahead > 0.0).then(|| dx.hypot(dy))
+    pub(crate) focused: Option<u32>,
+    pub(crate) area: Area,
 }
 
 impl Manager {
@@ -148,88 +103,6 @@ impl Manager {
             .map(|(_, id)| id)
     }
 
-    fn desk(&self) -> Effect {
-        let settings = &self.settings;
-        Effect::Render(Desk {
-            windows: self.windows.clone(),
-            workspace: self.active,
-            workspaces: settings.workspaces,
-            page: settings.page,
-            min_width: settings.min_width,
-            grabs: Grabs {
-                modifier: settings.keys.modifier,
-                keys: settings
-                    .bind
-                    .iter()
-                    .filter(|(_, action)| action.as_str() != "none")
-                    .map(|(key, _)| event_key(key))
-                    .collect(),
-            },
-            focused: self.focused,
-        })
-    }
-
-    fn paths(&self) -> Vec<String> {
-        vec![
-            "/etc/wm.toml".into(),
-            format!("{}/.config/wm.toml", self.home),
-        ]
-    }
-
-    fn configure(&mut self, sources: &[Source]) -> Vec<Effect> {
-        let layers: Vec<settings::Source> = sources
-            .iter()
-            .map(|source| settings::Source {
-                path: source.path.clone(),
-                text: source.text.clone(),
-            })
-            .collect();
-        let (next, problem) = settings::load(&layers, &WM, WM_DEFAULTS, self.settings.clone());
-        self.settings = next;
-        self.active = self.active.min(self.settings.workspaces);
-        vec![
-            Effect::Problems {
-                problems: problem.into_iter().collect(),
-            },
-            self.desk(),
-        ]
-    }
-
-    fn key(&mut self, key: &str) -> Result<Vec<Effect>, String> {
-        let bound = self
-            .settings
-            .bind
-            .iter()
-            .find(|(name, _)| event_key(name) == key)
-            .map(|(_, action)| Action::parse(action));
-        let Some(action) = bound.transpose()? else {
-            return Ok(Vec::new());
-        };
-        match action {
-            Action::Focus(direction) => self.apply(Message::FocusToward { direction }),
-            Action::Workspace(workspace) => self.apply(Message::SwitchWorkspace { workspace }),
-            Action::Close => match self.focused {
-                Some(id) => self.apply(Message::Close { id }),
-                None => Ok(Vec::new()),
-            },
-            Action::Exec(mut words) => {
-                let program = words.remove(0);
-                Ok(vec![Effect::Exec {
-                    program,
-                    args: words,
-                }])
-            }
-            Action::Open(mut words) => {
-                let program = words.remove(0);
-                Ok(vec![Effect::Open {
-                    program,
-                    args: words,
-                }])
-            }
-            Action::None => Ok(Vec::new()),
-        }
-    }
-
     fn create(
         &mut self,
         pid: u32,
@@ -256,7 +129,7 @@ impl Manager {
         Ok(id)
     }
 
-    fn apply(&mut self, message: Message) -> Result<Vec<Effect>, String> {
+    pub(crate) fn apply(&mut self, message: Message) -> Result<Vec<Effect>, String> {
         match message {
             Message::Create {
                 pid,
@@ -357,100 +230,5 @@ impl Package for Manager {
 
     fn restore(state: Manager) -> Result<Self, String> {
         Ok(state)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn manager() -> Manager {
-        Manager::new(Config {
-            home: "/home/visitor".into(),
-        })
-        .unwrap_or_else(|error| panic!("{error}"))
-    }
-
-    fn step(wm: &mut Manager, message: Message) -> Vec<Effect> {
-        wm.step(message).unwrap_or_else(|error| panic!("{error}"))
-    }
-
-    fn desk(effects: &[Effect]) -> Option<&Desk> {
-        effects.iter().find_map(|effect| match effect {
-            Effect::Render(desk) => Some(desk),
-            _ => None,
-        })
-    }
-
-    #[test]
-    fn reads_layers_and_keeps_last_good() {
-        let mut wm = manager();
-        let read = step(&mut wm, Message::Load);
-        assert!(
-            matches!(&read[..], [Effect::Read { paths }] if paths[1] == "/home/visitor/.config/wm.toml")
-        );
-        let source = |text: &str| Source {
-            path: "/home/visitor/.config/wm.toml".into(),
-            text: text.into(),
-        };
-        let effects = step(
-            &mut wm,
-            Message::Settings {
-                sources: vec![source(
-                    "gap = 4\n[bind]\nq = 'none'\nx = 'open edit notes'\n",
-                )],
-            },
-        );
-        let shown = desk(&effects).unwrap_or_else(|| panic!("no render"));
-        assert!(shown.grabs.keys.contains(&" ".to_owned()));
-        assert!(!shown.grabs.keys.contains(&"q".to_owned()));
-        assert!(matches!(
-            &step(&mut wm, Message::Key { key: "x".into() })[..],
-            [Effect::Open { program, args }] if program == "edit" && args == &["notes"]
-        ));
-        let effects = step(
-            &mut wm,
-            Message::Settings {
-                sources: vec![source("gap = 400\n")],
-            },
-        );
-        assert!(
-            matches!(&effects[0], Effect::Problems { problems } if problems[0].contains(":1: gap"))
-        );
-        assert_eq!(wm.settings.gap, 4);
-    }
-
-    #[test]
-    fn keys_drive_windows() {
-        let mut wm = manager();
-        step(
-            &mut wm,
-            Message::Resize {
-                area: Area {
-                    width: 1200.0,
-                    height: 800.0,
-                },
-            },
-        );
-        step(
-            &mut wm,
-            Message::Create {
-                pid: 7,
-                title: "sh".into(),
-                workspace: Some(2),
-                rect: None,
-            },
-        );
-        assert!(matches!(
-            &step(&mut wm, Message::Key { key: "q".into() })[..],
-            [Effect::Stop { pid: 7 }]
-        ));
-        let effects = step(&mut wm, Message::Key { key: "1".into() });
-        assert_eq!(desk(&effects).map(|shown| shown.workspace), Some(1));
-        assert!(matches!(
-            &step(&mut wm, Message::Key { key: " ".into() })[..],
-            [Effect::Exec { program, .. }] if program == "picker"
-        ));
-        assert!(step(&mut wm, Message::Key { key: "z".into() }).is_empty());
     }
 }
