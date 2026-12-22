@@ -1,5 +1,5 @@
 id = 'wm'
-version = '0.6.2'
+version = '0.6.3'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -8,4 +8,3 @@ provides = ['window@1']
 requires = []
 uses = []
 commands = []
-memory = '8MB'
