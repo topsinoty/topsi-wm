@@ -11,7 +11,11 @@ pub enum Action {
 }
 
 fn rest(words: &[&str]) -> Vec<String> {
-    words[1..].iter().map(|word| (*word).to_owned()).collect()
+    words
+        .iter()
+        .skip(1)
+        .map(|word| (*word).to_owned())
+        .collect()
 }
 
 impl Action {
