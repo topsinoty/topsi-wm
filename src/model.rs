@@ -214,12 +214,18 @@ impl Manager {
             },
             Action::Exec(mut words) => {
                 let program = words.remove(0);
-                Ok(vec![Effect::Run {
+                Ok(vec![Effect::Exec {
                     program,
                     args: words,
                 }])
             }
-            Action::Search => Ok(vec![Effect::Search]),
+            Action::Open(mut words) => {
+                let program = words.remove(0);
+                Ok(vec![Effect::Open {
+                    program,
+                    args: words,
+                }])
+            }
             Action::None => Ok(Vec::new()),
         }
     }
@@ -391,7 +397,7 @@ mod tests {
             &mut wm,
             Message::Settings {
                 sources: vec![source(
-                    "gap = 4\n[bind]\nq = 'none'\nx = 'exec edit notes'\n",
+                    "gap = 4\n[bind]\nq = 'none'\nx = 'open edit notes'\n",
                 )],
             },
         );
@@ -400,7 +406,7 @@ mod tests {
         assert!(!shown.grabs.keys.contains(&"q".to_owned()));
         assert!(matches!(
             &step(&mut wm, Message::Key { key: "x".into() })[..],
-            [Effect::Run { program, args }] if program == "edit" && args == &["notes"]
+            [Effect::Open { program, args }] if program == "edit" && args == &["notes"]
         ));
         let effects = step(
             &mut wm,
@@ -443,7 +449,7 @@ mod tests {
         assert_eq!(desk(&effects).map(|shown| shown.workspace), Some(1));
         assert!(matches!(
             &step(&mut wm, Message::Key { key: " ".into() })[..],
-            [Effect::Search]
+            [Effect::Exec { program, .. }] if program == "picker"
         ));
         assert!(step(&mut wm, Message::Key { key: "z".into() }).is_empty());
     }

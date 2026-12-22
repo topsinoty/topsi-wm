@@ -179,8 +179,8 @@ pub enum Effect {
     Stop { pid: u32 },
     Read { paths: Vec<String> },
     Problems { problems: Vec<String> },
-    Run { program: String, args: Vec<String> },
-    Search,
+    Exec { program: String, args: Vec<String> },
+    Open { program: String, args: Vec<String> },
 }
 
 topsi_core::export!(Manager);

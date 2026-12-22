@@ -6,8 +6,12 @@ pub enum Action {
     Workspace(u32),
     Close,
     Exec(Vec<String>),
-    Search,
+    Open(Vec<String>),
     None,
+}
+
+fn rest(words: &[&str]) -> Vec<String> {
+    words[1..].iter().map(|word| (*word).to_owned()).collect()
 }
 
 impl Action {
@@ -24,15 +28,13 @@ impl Action {
             ["focus", word] => direction(word).map(Action::Focus),
             ["workspace", number] => number.parse().ok().map(Action::Workspace),
             ["close"] => Some(Action::Close),
-            ["search"] => Some(Action::Search),
             ["none"] => Some(Action::None),
-            ["exec", program, ..] if !program.is_empty() => Some(Action::Exec(
-                words[1..].iter().map(|word| (*word).to_owned()).collect(),
-            )),
+            ["exec", program, ..] if !program.is_empty() => Some(Action::Exec(rest(&words))),
+            ["open", program, ..] if !program.is_empty() => Some(Action::Open(rest(&words))),
             _ => None,
         }
         .ok_or_else(|| {
-            "must be focus left|right|up|down, workspace N, close, search, exec PROGRAM or none"
+            "must be focus left|right|up|down, workspace N, close, exec PROGRAM, open PROGRAM or none"
                 .to_owned()
         })
     }
@@ -61,6 +63,10 @@ mod tests {
             Ok(Action::Exec(vec!["sh".into(), "-l".into()]))
         );
         assert!(Action::parse("focus nowhere").is_err());
+        assert_eq!(
+            Action::parse("open sh"),
+            Ok(Action::Open(vec!["sh".into()]))
+        );
         assert!(Action::parse("exec").is_err());
         assert_eq!(event_key("Space"), " ");
     }
