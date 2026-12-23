@@ -35,7 +35,7 @@ fn reads_layers_and_keeps_last_good() {
         &mut wm,
         Message::Settings {
             sources: vec![source(
-                "gap = 4\n[bind]\nq = 'none'\nx = 'open edit notes'\n",
+                "gap = 4\n[bind]\nq = 'none'\nx = 'open edit notes'\nSpace = 'exec picker'\n",
             )],
         },
     );
@@ -45,6 +45,10 @@ fn reads_layers_and_keeps_last_good() {
     assert!(matches!(
         &step(&mut wm, Message::Key { key: "x".into() })[..],
         [Effect::Open { program, args }] if program == "edit" && args == &["notes"]
+    ));
+    assert!(matches!(
+        &step(&mut wm, Message::Key { key: " ".into() })[..],
+        [Effect::Exec { program, .. }] if program == "picker"
     ));
     let effects = step(
         &mut wm,
@@ -86,8 +90,8 @@ fn keys_drive_windows() {
     let effects = step(&mut wm, Message::Key { key: "1".into() });
     assert_eq!(desk(&effects).map(|shown| shown.workspace), Some(1));
     assert!(matches!(
-        &step(&mut wm, Message::Key { key: " ".into() })[..],
-        [Effect::Exec { program, .. }] if program == "picker"
+        &step(&mut wm, Message::Key { key: "Enter".into() })[..],
+        [Effect::Open { program, .. }] if program == "sh"
     ));
     assert!(step(&mut wm, Message::Key { key: "z".into() }).is_empty());
 }

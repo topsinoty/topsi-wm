@@ -1,5 +1,5 @@
 id = 'wm'
-version = '0.6.4'
+version = '0.6.5'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['window@1']
