@@ -1,7 +1,5 @@
 id = 'wm'
-version = '0.6.3'
-stub = false
-license = 'MIT'
+version = '0.6.4'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['window@1']
