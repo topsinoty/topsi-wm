@@ -1,7 +1,7 @@
 use crate::action::{Action, event_key};
-use crate::model::Manager;
+
 use crate::settings::{self, WM, WM_DEFAULTS};
-use crate::{Desk, Effect, Grabs, Message, Source};
+use crate::{Desk, Effect, Grabs, Manager, Message, Run, Source};
 
 impl Manager {
     pub(crate) fn desk(&self) -> Effect {
@@ -33,22 +33,10 @@ impl Manager {
     }
 
     pub(crate) fn configure(&mut self, sources: &[Source]) -> Vec<Effect> {
-        let layers: Vec<settings::Source> = sources
-            .iter()
-            .map(|source| settings::Source {
-                path: source.path.clone(),
-                text: source.text.clone(),
-            })
-            .collect();
-        let (next, problem) = settings::load(&layers, &WM, WM_DEFAULTS, self.settings.clone());
+        let (next, problem) = settings::load(sources, &WM, WM_DEFAULTS, self.settings.clone());
         self.settings = next;
         self.active = self.active.min(self.settings.workspaces);
-        vec![
-            Effect::Problems {
-                problems: problem.into_iter().collect(),
-            },
-            self.desk(),
-        ]
+        vec![Effect::Problems(problem.into_iter().collect()), self.desk()]
     }
 
     pub(crate) fn key(&mut self, key: &str) -> Result<Vec<Effect>, String> {
@@ -62,25 +50,25 @@ impl Manager {
             return Ok(Vec::new());
         };
         match action {
-            Action::Focus(direction) => self.apply(Message::FocusToward { direction }),
-            Action::Workspace(workspace) => self.apply(Message::SwitchWorkspace { workspace }),
+            Action::Focus(direction) => self.apply(Message::FocusToward(direction)),
+            Action::Workspace(workspace) => self.apply(Message::SwitchWorkspace(workspace)),
             Action::Close => match self.focused {
-                Some(id) => self.apply(Message::Close { id }),
+                Some(id) => self.apply(Message::Close(id)),
                 None => Ok(Vec::new()),
             },
             Action::Exec(mut words) => {
                 let program = words.remove(0);
-                Ok(vec![Effect::Exec {
+                Ok(vec![Effect::Exec(Run {
                     program,
                     args: words,
-                }])
+                })])
             }
             Action::Open(mut words) => {
                 let program = words.remove(0);
-                Ok(vec![Effect::Open {
+                Ok(vec![Effect::Open(Run {
                     program,
                     args: words,
-                }])
+                })])
             }
             Action::None => Ok(Vec::new()),
         }

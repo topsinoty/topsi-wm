@@ -1,3 +1,4 @@
+use crate::Source;
 use crate::action::Action;
 use serde::de::DeserializeOwned;
 use toml::{Table, Value};
@@ -22,11 +23,6 @@ pub const WM: Rule = Rule::Table(&[
 ]);
 
 pub const WM_DEFAULTS: &str = include_str!("../wm.toml");
-
-pub struct Source {
-    pub path: String,
-    pub text: String,
-}
 
 type Issue = (String, String);
 
@@ -114,17 +110,49 @@ fn combine(sources: &[Source], rule: &Rule, defaults: &str) -> Result<Value, Str
     Ok(combined)
 }
 
+fn listed(value: Value, rule: &Rule) -> Value {
+    match (value, rule) {
+        (Value::Table(table), Rule::Actions) => Value::Array(
+            table
+                .into_iter()
+                .map(|(key, item)| Value::Array(vec![Value::String(key), item]))
+                .collect(),
+        ),
+        (Value::Table(table), Rule::Table(fields)) => Value::Table(
+            table
+                .into_iter()
+                .map(|(key, item)| {
+                    let item = match fields.iter().find(|(field, _)| *field == key) {
+                        Some((_, inner)) => listed(item, inner),
+                        None => item,
+                    };
+                    (key, item)
+                })
+                .collect(),
+        ),
+        (value, _) => value,
+    }
+}
+
+pub fn read<T: DeserializeOwned>(
+    sources: &[Source],
+    rule: &Rule,
+    defaults: &str,
+) -> Result<T, String> {
+    combine(sources, rule, defaults).and_then(|value| {
+        listed(value, rule)
+            .try_into::<T>()
+            .map_err(|error| error.message().to_string())
+    })
+}
+
 pub fn load<T: DeserializeOwned>(
     sources: &[Source],
     rule: &Rule,
     defaults: &str,
     last: T,
 ) -> (T, Option<String>) {
-    match combine(sources, rule, defaults).and_then(|value| {
-        value
-            .try_into::<T>()
-            .map_err(|error| error.message().to_string())
-    }) {
+    match read(sources, rule, defaults) {
         Ok(value) => (value, None),
         Err(problem) => (last, Some(problem)),
     }

@@ -1,25 +1,10 @@
 use crate::geometry::{clamp, distance, merge};
-use crate::settings::WM_DEFAULTS;
+use crate::settings::{self, WM, WM_DEFAULTS};
 use crate::{
-    Area, Config, Direction, Effect, Message, Placement, Rect, Settings, WindowInfo, WindowState,
+    Area, Config, Create, Direction, Effect, Manager, Message, Move, Placement, Rect, SetState,
+    SetTitle, WindowInfo, WindowState,
 };
-use serde::{Deserialize, Serialize};
 use topsi_core::Package;
-use tsify::Tsify;
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-pub struct Manager {
-    pub(crate) windows: Vec<WindowInfo>,
-    pub(crate) home: String,
-    pub(crate) settings: Settings,
-    pub(crate) next: u32,
-    pub(crate) top: u32,
-    pub(crate) active: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub(crate) focused: Option<u32>,
-    pub(crate) area: Area,
-}
 
 impl Manager {
     fn window(&mut self, id: u32) -> Result<&mut WindowInfo, String> {
@@ -114,7 +99,15 @@ impl Manager {
         self.check(workspace)?;
         let id = self.next;
         self.next += 1;
-        let rect = self.placement(workspace, rect.unwrap_or_default());
+        let rect = self.placement(
+            workspace,
+            rect.unwrap_or(Placement {
+                x: None,
+                y: None,
+                w: None,
+                h: None,
+            }),
+        );
         self.windows.push(WindowInfo {
             id,
             pid,
@@ -131,16 +124,16 @@ impl Manager {
 
     pub(crate) fn apply(&mut self, message: Message) -> Result<Vec<Effect>, String> {
         match message {
-            Message::Create {
+            Message::Create(Create {
                 pid,
                 title,
                 workspace,
                 rect,
-            } => {
+            }) => {
                 let id = self.create(pid, title, workspace, rect)?;
-                return Ok(vec![Effect::Opened { id }, self.desk()]);
+                return Ok(vec![Effect::Opened(id), self.desk()]);
             }
-            Message::Focus { id } => {
+            Message::Focus(id) => {
                 let window = self.window(id)?;
                 if window.state == WindowState::Minimized {
                     window.state = WindowState::Normal;
@@ -148,7 +141,7 @@ impl Manager {
                 self.active = window.workspace;
                 self.raise(id)?;
             }
-            Message::Move { id, rect } => {
+            Message::Move(Move { id, rect }) => {
                 let area = self.area;
                 let window = self.window(id)?;
                 window.rect = clamp(merge(window.rect, rect), area);
@@ -156,18 +149,18 @@ impl Manager {
                     window.state = WindowState::Normal;
                 }
             }
-            Message::SetState { id, state } => {
+            Message::SetState(SetState { id, state }) => {
                 self.window(id)?.state = state;
                 if state == WindowState::Minimized && self.focused == Some(id) {
                     self.refocus();
                 }
             }
-            Message::SetTitle { id, title } => self.window(id)?.title = title,
-            Message::Close { id } => {
+            Message::SetTitle(SetTitle { id, title }) => self.window(id)?.title = title,
+            Message::Close(id) => {
                 let pid = self.window(id)?.pid;
-                return Ok(vec![Effect::Stop { pid }]);
+                return Ok(vec![Effect::Stop(pid)]);
             }
-            Message::Remove { id } => {
+            Message::Remove(id) => {
                 let count = self.windows.len();
                 self.windows.retain(|item| item.id != id);
                 if self.windows.len() == count {
@@ -177,23 +170,21 @@ impl Manager {
                     self.refocus();
                 }
             }
-            Message::SwitchWorkspace { workspace } => {
+            Message::SwitchWorkspace(workspace) => {
                 self.check(workspace)?;
                 self.active = workspace;
                 self.refocus();
             }
-            Message::FocusToward { direction } => match self.nearest(direction) {
+            Message::FocusToward(direction) => match self.nearest(direction) {
                 Some(id) => self.raise(id)?,
                 None => return Ok(Vec::new()),
             },
             Message::Load => {
-                return Ok(vec![Effect::Read {
-                    paths: self.paths(),
-                }]);
+                return Ok(vec![Effect::Read(self.paths())]);
             }
-            Message::Settings { sources } => return Ok(self.configure(&sources)),
-            Message::Key { key } => return self.key(&key),
-            Message::Resize { area } => self.area = area,
+            Message::Settings(sources) => return Ok(self.configure(&sources)),
+            Message::Key(key) => return self.key(&key),
+            Message::Resize(area) => self.area = area,
         }
         Ok(vec![self.desk()])
     }
@@ -203,11 +194,11 @@ impl Package for Manager {
     type Config = Config;
     type Message = Message;
     type Effect = Effect;
-    type State = Manager;
+    type State = Self;
     type Error = String;
 
     fn new(config: Config) -> Result<Self, String> {
-        let settings = toml::from_str(WM_DEFAULTS).map_err(|error| error.to_string())?;
+        let settings = settings::read(&[], &WM, WM_DEFAULTS)?;
         Ok(Self {
             windows: Vec::new(),
             home: config.home,
@@ -216,7 +207,10 @@ impl Package for Manager {
             top: 0,
             active: 1,
             focused: None,
-            area: Area::default(),
+            area: Area {
+                width: 0.0,
+                height: 0.0,
+            },
         })
     }
 
@@ -224,11 +218,11 @@ impl Package for Manager {
         self.apply(message)
     }
 
-    fn save(&self) -> Manager {
+    fn save(&self) -> Self {
         self.clone()
     }
 
-    fn restore(state: Manager) -> Result<Self, String> {
+    fn restore(state: Self) -> Result<Self, String> {
         Ok(state)
     }
 }

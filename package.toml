@@ -1,7 +1,7 @@
 id = 'wm'
-version = '0.6.5'
-format = 'js-module'
-entry = 'build/index.js'
+version = '0.7.0'
+format = 'component'
+entry = 'build/package.wasm'
 provides = ['window@1']
 requires = []
 uses = []
