@@ -201,7 +201,7 @@ impl Package for Manager {
         let settings = settings::read(&[], &WM, WM_DEFAULTS)?;
         Ok(Self {
             windows: Vec::new(),
-            home: config.home,
+            config_dir: config.config_dir,
             settings,
             next: 1,
             top: 0,

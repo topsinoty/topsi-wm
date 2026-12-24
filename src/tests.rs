@@ -3,7 +3,7 @@ use topsi_core::Package;
 
 fn manager() -> Manager {
     Manager::new(Config {
-        home: "/home/visitor".into(),
+        config_dir: "/home/visitor/.config".into(),
     })
     .unwrap_or_else(|error| panic!("{error}"))
 }

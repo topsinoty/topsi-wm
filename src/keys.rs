@@ -28,7 +28,7 @@ impl Manager {
     pub(crate) fn paths(&self) -> Vec<String> {
         vec![
             "/etc/wm.toml".into(),
-            format!("{}/.config/wm.toml", self.home),
+            format!("{}/wm.toml", self.config_dir),
         ]
     }
 
