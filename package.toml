@@ -1,7 +1,6 @@
 id = 'wm'
 version = '0.8.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['window@1']
 requires = []
 uses = []
