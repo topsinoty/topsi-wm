@@ -1,0 +1,9 @@
+{
+  "format": "component",
+  "id": "wm",
+  "provides": [
+    "window@1"
+  ],
+  "version": "0.8.0",
+  "wasm": "https://topsinoty.github.io/topsi-wm/0.8.0/package.wasm"
+}
