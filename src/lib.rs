@@ -7,7 +7,7 @@ mod settings;
 mod tests;
 
 wit_bindgen::generate!({
-    path: "../../os/share/interfaces/window@1.wit",
+    path: "wit/window@1.wit",
     world: "window",
     additional_derives: [serde::Deserialize],
     generate_all,

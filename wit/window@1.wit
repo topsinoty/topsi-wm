@@ -1,0 +1,122 @@
+/// Floating windows on workspaces, moved and focused with keys
+package topsi:window@1.0.0;
+
+interface manager {
+  record rect { x: f64, y: f64, w: f64, h: f64 }
+
+  record placement { x: option<f64>, y: option<f64>, w: option<f64>, h: option<f64> }
+
+  record area { width: f64, height: f64 }
+
+  enum window-state { normal, maximized, minimized }
+
+  enum direction { left, right, up, down }
+
+  enum modifier { alt, control, meta }
+
+  record window-info {
+    id: u32,
+    pid: u32,
+    title: string,
+    workspace: u32,
+    rect: rect,
+    state: window-state,
+    z: u32,
+  }
+
+  record keys { modifier: modifier }
+
+  record settings {
+    gap: u32,
+    min-width: u32,
+    workspaces: u32,
+    page: u32,
+    keys: keys,
+    bind: list<tuple<string, string>>,
+  }
+
+  record grabs { modifier: modifier, keys: list<string> }
+
+  record source { path: string, text: string }
+
+  record desk {
+    windows: list<window-info>,
+    workspace: u32,
+    workspaces: u32,
+    page: u32,
+    min-width: u32,
+    grabs: grabs,
+    focused: option<u32>,
+  }
+
+  record config { config-dir: string }
+
+  record state {
+    windows: list<window-info>,
+    config-dir: string,
+    settings: settings,
+    next: u32,
+    top: u32,
+    active: u32,
+    focused: option<u32>,
+    area: area,
+  }
+
+  record create { pid: u32, title: string, workspace: option<u32>, rect: option<placement> }
+
+  record move { id: u32, rect: placement }
+
+  record set-state { id: u32, state: window-state }
+
+  record set-title { id: u32, title: string }
+
+  variant message {
+    create(create),
+    focus(u32),
+    move(move),
+    set-state(set-state),
+    set-title(set-title),
+    close(u32),
+    remove(u32),
+    switch-workspace(u32),
+    focus-toward(direction),
+    load,
+    settings(list<source>),
+    key(string),
+    resize(area),
+  }
+
+  record run { program: string, args: list<string> }
+
+  variant effect {
+    opened(u32),
+    render(desk),
+    stop(u32),
+    read(list<string>),
+    problems(list<string>),
+    exec(run),
+    open(run),
+  }
+
+  resource instance {
+    create: static func(config: config) -> result<instance, string>;
+    restore: static func(state: state) -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func() -> state;
+  }
+}
+
+world window {
+  export manager;
+}
+
+interface service {
+  create: func(pid: u32, title: string);
+  focus: func(id: u32);
+  move: func(id: u32);
+  set-state: func(id: u32, state: string);
+  close: func(id: u32);
+  %list: func();
+  reload: func();
+  open: func(program: string, args: list<string>);
+}
